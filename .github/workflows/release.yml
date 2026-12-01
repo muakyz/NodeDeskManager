@@ -1,5 +1,6 @@
 
 name: Windows release
+
 on:
   push:
     branches: [main, master]
@@ -15,9 +16,14 @@ concurrency:
   group: nodedesk-manager-release
   cancel-in-progress: false
 
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
 jobs:
   release:
     runs-on: windows-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -54,6 +60,7 @@ jobs:
           }
 
           "VERSION=$version" >> $env:GITHUB_ENV
+
           Write-Host "Version $version validated successfully."
 
       - name: Dependencies and tests
@@ -67,6 +74,31 @@ jobs:
 
       - name: Build
         run: python build_release.py
+
+      - name: Verify release files
+        shell: pwsh
+        run: |
+          if (!(Test-Path "release/NodeDeskManager-Setup.exe")) {
+            throw 'Setup executable is missing'
+          }
+
+          if (!(Test-Path "release/latest.json")) {
+            throw 'Update manifest is missing'
+          }
+
+          $manifest = Get-Content "release/latest.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+
+          $hash = (Get-FileHash "release/NodeDeskManager-Setup.exe" -Algorithm SHA256).Hash.ToLower()
+
+          if ($manifest.sha256 -ne $hash) {
+            throw 'SHA256 verification failed'
+          }
+
+          if ($manifest.version -ne $env:VERSION) {
+            throw 'Manifest version mismatch'
+          }
+
+          Write-Host "Release files verified successfully."
 
       - name: Publish release and manifest
         shell: pwsh
