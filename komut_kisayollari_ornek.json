@@ -1,0 +1,28 @@
+{
+  "shortcuts": [
+    {
+      "alias": "benkim",
+      "shell": "cmd",
+      "command": "whoami",
+      "description": "Oturumun kullanicisi"
+    },
+    {
+      "alias": "bilgisayar",
+      "shell": "cmd",
+      "command": "hostname",
+      "description": "Bilgisayar adi"
+    },
+    {
+      "alias": "ip",
+      "shell": "cmd",
+      "command": "ipconfig /all",
+      "description": "Ag adresleri"
+    },
+    {
+      "alias": "disk",
+      "shell": "powershell",
+      "command": "Get-Volume | Select DriveLetter,FileSystemLabel,SizeRemaining,Size",
+      "description": "Disk birimleri"
+    }
+  ]
+}

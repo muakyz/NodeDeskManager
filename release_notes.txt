@@ -1,0 +1,1 @@
+Windows kurulum paketi, otomatik güncelleme kontrolü ve yerel yapılandırma saklama eklendi. Agent protokolü değiştirilmedi.

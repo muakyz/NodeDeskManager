@@ -1,0 +1,48 @@
+name: Windows release
+on:
+  push:
+    branches: [main, master]
+    paths: ['version.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nodedesk-manager-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Check version and secrets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content version.txt -Raw).Trim()
+          if ($version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') { throw 'Invalid version' }
+          $tracked = git ls-files
+          if ($tracked -match '(^|/)(manager_config\.json|agent_config\.json|update_settings\.json|\.env)$') { throw 'Private configuration must not be committed' }
+          gh release view "v$version" --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'Release already exists. Increase version.txt.' }
+          "VERSION=$version" >> $env:GITHUB_ENV
+      - name: Dependencies and tests
+        run: |
+          python -m pip install -r requirements.txt
+          python test_static.py
+          python -m unittest test_updates.py -v
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build
+        run: python build_release.py
+      - name: Publish release and manifest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$env:VERSION" release/NodeDeskManager-Setup.exe release/latest.json --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "NodeDesk Manager v$env:VERSION" --notes-file release_notes.txt --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Release publishing failed' }

@@ -1,0 +1,13 @@
+manager_config.json
+agent_config.json
+update_settings.json
+.env
+*.pem
+*.key
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+release/
+*.spec
